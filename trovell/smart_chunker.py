@@ -430,8 +430,14 @@ def _split_sentences(text: str) -> list[str]:
     # between Latin sentences is harmless; the period-with-space pattern
     # wouldn't fire anyway on "Hello world. Next sentence." inside a CJK
     # document because there's no CJK punctuation driving the choice).
+    # Apply both splitters, so one stray CJK full stop does not switch
+    # the whole text to the CJK splitter and lose the Latin boundaries.
+    # Text with no CJK terminal punctuation takes the Latin path exactly
+    # as before.
     if any(c in text for c in "。！？"):
-        raw_splits = CJK_SENTENCE_SPLIT_RE.split(text)
+        raw_splits = []
+        for piece in CJK_SENTENCE_SPLIT_RE.split(text):
+            raw_splits.extend(SENTENCE_SPLIT_RE.split(piece))
     else:
         raw_splits = SENTENCE_SPLIT_RE.split(text)
     merged: list[str] = []
