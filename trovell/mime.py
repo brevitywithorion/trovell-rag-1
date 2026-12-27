@@ -76,6 +76,9 @@ SIGNATURES: tuple[tuple[bytes, str], ...] = (
 # character marks the bytes as binary.
 _TEXT_WHITESPACE = "\t\n\r\x0b\x0c"
 
+# How many leading bytes `looks_like_text` inspects.
+_TEXT_SAMPLE_BYTES = 64 * 1024
+
 
 def looks_like_text(content: bytes) -> bool:
     """True when the bytes decode as UTF-8 and carry no control
@@ -85,10 +88,27 @@ def looks_like_text(content: bytes) -> bool:
     binary blob that happens to decode cleanly by luck — e.g. six
     low bytes are valid UTF-8 but are not prose.
     """
+    # Only the leading sample is inspected, so a large upload does not
+    # cost a decoded copy of the whole file. A multi-byte character cut
+    # by the sample boundary is left out rather than treated as invalid.
+    sample = content[:_TEXT_SAMPLE_BYTES]
+    truncated = len(content) > _TEXT_SAMPLE_BYTES
     try:
-        text = content.decode("utf-8")
-    except UnicodeDecodeError:
-        return False
+        text = sample.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        if not (truncated and exc.reason == "unexpected end of data"
+                and exc.end == len(sample)):
+            return False
+        # Decode the few bytes that finish the split character, so an
+        # invalid continuation after the boundary still counts as binary.
+        try:
+            tail = content[exc.start:_TEXT_SAMPLE_BYTES + 3].decode("utf-8")
+        except UnicodeDecodeError as tail_exc:
+            if not (tail_exc.reason == "unexpected end of data"
+                    and tail_exc.end == len(content) - exc.start):
+                return False
+            return False
+        text = sample[:exc.start].decode("utf-8") + tail
     return not any(
         (ch < " " or ch == "\x7f") and ch not in _TEXT_WHITESPACE
         for ch in text
