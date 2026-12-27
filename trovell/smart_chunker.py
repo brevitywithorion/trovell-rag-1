@@ -368,6 +368,16 @@ PRESETS: dict = {
 DEFAULT_CHUNK_CONFIG: ChunkConfig = PRESETS[DEFAULT_CHUNKING_MODE]
 
 
+# Legacy single-letter modes and the preset each one resolves to.
+_LEGACY_MODE_PRESETS = {
+    "A": "balanced",
+    "B": "balanced",
+    "C": "precise",
+    "D": "precise",
+    "E": "context_rich",
+}
+
+
 def _validate_chunking_mode(mode: Optional[str]) -> str:
     """Backward-compat: accept the legacy 5-mode names AND preset names.
     Returns the canonical mode string the rest of the dispatcher uses.
@@ -385,15 +395,8 @@ def _validate_chunking_mode(mode: Optional[str]) -> str:
         return DEFAULT_CHUNKING_MODE
     if mode in ("auto", "balanced", "precise", "context_rich", "custom"):
         return mode
-    legacy_map = {
-        "A": STRATEGY_BASELINE,
-        "B": STRATEGY_SENTENCE_BOUNDED,
-        "C": STRATEGY_RECURSIVE_TOKEN,
-        "D": STRATEGY_STRUCTURE_AWARE,
-        "E": STRATEGY_PARENT_CHILD,
-    }
-    if mode in legacy_map:
-        return legacy_map[mode]
+    if mode in _LEGACY_MODE_PRESETS:
+        return _LEGACY_MODE_PRESETS[mode]
     raise ValueError(
         f"chunking_mode must be one of ('auto', 'balanced', 'precise', "
         f"'context_rich', 'custom', 'A', 'B', 'C', 'D', 'E'), got {mode!r}"
