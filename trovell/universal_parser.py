@@ -769,9 +769,15 @@ class UniversalParser:
                 )
             except Exception as exc:
                 # One malformed page must never crash the whole document.
+                # Record the failure as a skip (empty text plus a reason)
+                # so the placeholder is counted and dropped instead of
+                # being embedded and stored as real content.
+                log.warning(
+                    "Page %d could not be parsed: %s", page_num, type(exc).__name__,
+                )
                 raw_elements.append(ParsedElement(
-                    type="paragraph", page=page_num,
-                    text=f"[Page {page_num} could not be parsed: {type(exc).__name__}]",
+                    type="paragraph", page=page_num, text="",
+                    skipped_reason="page_parse_failed",
                 ))
 
         if carry_paragraph:
