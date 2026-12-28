@@ -2001,8 +2001,31 @@ class UniversalParser:
         except Exception:
             pass  # no footnotes part — fine
 
+        # Walk the body in document order, so a table is emitted where it
+        # sits and gets the section path of the heading above it. Older
+        # python-docx releases without iter_inner_content keep the previous
+        # order (all paragraphs, then all tables).
+        from docx.table import Table as _DocxTable
+
+        iter_inner = getattr(doc_file, "iter_inner_content", None)
+        if iter_inner is not None:
+            blocks = list(iter_inner())
+        else:
+            blocks = list(doc_file.paragraphs) + list(doc_file.tables)
         page = 1
-        for para in doc_file.paragraphs:
+        for block in blocks:
+            if isinstance(block, _DocxTable):
+                table = block
+                rows = []
+                for i, row in enumerate(table.rows):
+                    cells = [c.text.replace("\n", " ").strip() for c in row.cells]
+                    rows.append(" | ".join(cells))
+                    if i == 0:
+                        rows.append(" | ".join(["---"] * len(cells)))
+                if rows:
+                    elements.append(ParsedElement(type="table", text="\n".join(rows), page=page))
+                continue
+            para = block
             txt = para.text.strip()
             # Count page breaks BEFORE this paragraph — a <w:br w:type="page">
             # inside the paragraph ends the previous page; the paragraph
@@ -2039,15 +2062,6 @@ class UniversalParser:
                 part = doc_file.part.related_parts.get(rid)
                 if part is not None:
                     self._add_office_image(elements, part.blob, part.content_type, page=page)
-        for table in doc_file.tables:
-            rows = []
-            for i, row in enumerate(table.rows):
-                cells = [c.text.replace("\n", " ").strip() for c in row.cells]
-                rows.append(" | ".join(cells))
-                if i == 0:
-                    rows.append(" | ".join(["---"] * len(cells)))
-            if rows:
-                elements.append(ParsedElement(type="table", text="\n".join(rows), page=page))
         elements = self._attach_section_paths(elements)
         # DOCX: the `<w:br w:type="page"/>` counter above is the page
         # number — Word's own page boundaries are the only page
