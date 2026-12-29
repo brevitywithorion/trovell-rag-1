@@ -628,9 +628,12 @@ def _probe_vector_db(values: Dict[str, str]) -> Tuple[bool, str]:
         if backend == "qdrant":
             from qdrant_client import QdrantClient
 
+            from trovell.adapters import _qdrant_options
+
             client = QdrantClient(
                 host=values.get("QDRANT_HOST", "localhost"),
                 port=int(values.get("QDRANT_PORT", "6333")),
+                **_qdrant_options(values),
             )
             client.get_collections()
             return True, f"{values.get('QDRANT_HOST', 'localhost')}:{values.get('QDRANT_PORT', '6333')}"

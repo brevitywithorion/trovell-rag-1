@@ -332,6 +332,7 @@ def store_from_values(values: Dict[str, str]):
         return QdrantAdapter(
             host=values.get("QDRANT_HOST") or "localhost",
             port=int(values.get("QDRANT_PORT") or 6333),
+            connection_values=values,
         )
     from trovell.adapters import PgVectorAdapter
 
