@@ -324,7 +324,8 @@ class JobStore:
         A job that has already been attempted ``max_attempts`` times is
         not released again: it is failed. Without that, a document that
         hangs the parser is retried every ``stale_seconds`` for ever,
-        by every worker, and never leaves the queue.
+        by every worker, and never leaves the queue. A job failed here
+        loses its payload, like any other finished job.
 
         Returns the number of jobs released.
         """
@@ -333,9 +334,11 @@ class JobStore:
         cutoff = time.time() - stale_seconds
         with self._lock:
             if max_attempts:
-                # The ones that have burned their attempts are done.
+                # The ones that have burned their attempts are done. This
+                # bypasses update(), so the payload is cleared here too.
                 self._conn.execute(
                     "UPDATE jobs SET status = ?, claimed_by = NULL, claimed_at = NULL, "
+                    "payload = NULL, "
                     "updated_at = ?, error = ? WHERE status = ? "
                     "AND claimed_at IS NOT NULL AND claimed_at < ? "
                     "AND COALESCE(attempts, 0) >= ?",
