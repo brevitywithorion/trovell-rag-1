@@ -14,8 +14,12 @@ Design choices that matter for chunk quality:
     as its own chunk in the rare case it's followed by nothing (EOF or
     another heading) — so real content is never silently lost.
   - Packing is section-aware: a paragraph buffer flushes whenever
-    `section_path` changes, even if under target_chars, so one chunk
-    never silently mixes two different sections/topics.
+    `section_path` changes, even if under target_chars, so chunks do not
+    mix different sections/topics while packing. The later
+    `_merge_small_paragraph_chunks` pass may merge adjacent paragraph
+    chunks across a section boundary when either side is shorter than
+    `MIN_CHUNK_CHARS`; the merged chunk's `section_path` is then the
+    common ancestor of the two.
   - Packing is sentence-aware, not a blind character slice: overflow
     is resolved at sentence boundaries, and overlap between adjacent
     chunks carries the last 1-2 complete sentences, never a mid-word
