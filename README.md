@@ -249,7 +249,7 @@ list, with comments, is in `.env.example`.
 | `LOCAL_DB_PATH` | `trovell_local.db` | Where the local store keeps its file |
 | `QDRANT_HOST` / `QDRANT_PORT` | `localhost` / `6333` | Qdrant address |
 | `QDRANT_API_KEY` | unset | API key for a secured Qdrant server or Qdrant Cloud |
-| `QDRANT_HTTPS` | unset | `true` to use HTTPS, `false` to use HTTP; unset keeps the Qdrant client's default |
+| `QDRANT_HTTPS` | unset | `true` to use HTTPS, `false` to use HTTP; unset keeps the Qdrant client's default, which uses HTTPS when `QDRANT_API_KEY` is set. `false` together with an API key is rejected |
 | `QDRANT_TIMEOUT` | unset | Qdrant request timeout in whole seconds, greater than 0; unset keeps the Qdrant client's default |
 | `PG_CONN` | — | Postgres DSN, when `VECTOR_DB=pgvector` |
 | `EMBED_BASE_URL` | `http://localhost:11434/v1` | Any OpenAI-compatible `/v1` endpoint |

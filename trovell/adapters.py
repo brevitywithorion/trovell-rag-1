@@ -514,42 +514,9 @@ def _quiet_pool_logs():
 
 def _qdrant_options(values: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Optional connection settings; unset values keep the client's defaults."""
-    import os
-
     from trovell import config
 
-    def read(name: str) -> str:
-        if values is not None:
-            shell = os.environ.get(name)
-            if name in config._SHELL_ENV and shell is not None and shell.strip():
-                return shell.strip()
-            value = values.get(name)
-            if value is not None and value.strip():
-                return value.strip()
-        return config.env_str(name)
-
-    options: Dict[str, Any] = {}
-    api_key = read("QDRANT_API_KEY")
-    if api_key:
-        options["api_key"] = api_key
-    https = read("QDRANT_HTTPS").lower()
-    if https:
-        if https in ("1", "true", "yes", "on"):
-            options["https"] = True
-        elif https in ("0", "false", "no", "off"):
-            options["https"] = False
-        else:
-            raise ValueError("QDRANT_HTTPS must be one of: 1, true, yes, on, 0, false, no, off")
-    timeout = read("QDRANT_TIMEOUT")
-    if timeout:
-        try:
-            seconds = int(timeout)
-        except ValueError:
-            raise ValueError("QDRANT_TIMEOUT must be a positive whole number of seconds") from None
-        if seconds <= 0:
-            raise ValueError("QDRANT_TIMEOUT must be a positive whole number of seconds")
-        options["timeout"] = seconds
-    return options
+    return config.qdrant_connection_options(values)
 
 
 class QdrantAdapter:
