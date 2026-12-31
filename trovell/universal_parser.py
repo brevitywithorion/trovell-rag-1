@@ -266,6 +266,7 @@ VISION_QUEUE_WAIT_SECONDS = 30.0
 PAGE_LEVEL_SKIP_REASONS = frozenset({
     "no_vision_or_ocr_adapter",
     "ocr_returned_no_text",
+    "page_parse_failed",
     "page_too_large_to_render",
 })
 
@@ -773,7 +774,8 @@ class UniversalParser:
                 # so the placeholder is counted and dropped instead of
                 # being embedded and stored as real content.
                 log.warning(
-                    "Page %d could not be parsed: %s", page_num, type(exc).__name__,
+                    "Page %d could not be parsed: %s: %s",
+                    page_num, type(exc).__name__, exc,
                 )
                 raw_elements.append(ParsedElement(
                     type="paragraph", page=page_num, text="",
