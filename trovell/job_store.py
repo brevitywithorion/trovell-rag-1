@@ -333,32 +333,39 @@ class JobStore:
             return 0
         cutoff = time.time() - stale_seconds
         with self._lock:
-            if max_attempts:
-                # The ones that have burned their attempts are done. This
-                # bypasses update(), so the payload is cleared here too.
-                self._conn.execute(
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                if max_attempts:
+                    # The ones that have burned their attempts are done. This
+                    # bypasses update(), so the payload is cleared here too.
+                    self._conn.execute(
+                        "UPDATE jobs SET status = ?, claimed_by = NULL, claimed_at = NULL, "
+                        "payload = NULL, "
+                        "updated_at = ?, error = ? WHERE status = ? "
+                        "AND claimed_at IS NOT NULL AND claimed_at < ? "
+                        "AND COALESCE(attempts, 0) >= ?",
+                        (
+                            STATUS_FAILED,
+                            time.time(),
+                            f"gave up after {max_attempts} attempts",
+                            STATUS_RUNNING,
+                            cutoff,
+                            max_attempts,
+                        ),
+                    )
+                cur = self._conn.execute(
                     "UPDATE jobs SET status = ?, claimed_by = NULL, claimed_at = NULL, "
-                    "payload = NULL, "
-                    "updated_at = ?, error = ? WHERE status = ? "
-                    "AND claimed_at IS NOT NULL AND claimed_at < ? "
-                    "AND COALESCE(attempts, 0) >= ?",
-                    (
-                        STATUS_FAILED,
-                        time.time(),
-                        f"gave up after {max_attempts} attempts",
-                        STATUS_RUNNING,
-                        cutoff,
-                        max_attempts,
-                    ),
+                    "updated_at = ? WHERE status = ? AND claimed_at IS NOT NULL "
+                    "AND claimed_at < ?"
+                    + (" AND COALESCE(attempts, 0) < ?" if max_attempts else ""),
+                    (STATUS_PENDING, time.time(), STATUS_RUNNING, cutoff)
+                    + ((max_attempts,) if max_attempts else ()),
                 )
-            cur = self._conn.execute(
-                "UPDATE jobs SET status = ?, claimed_by = NULL, claimed_at = NULL, "
-                "updated_at = ? WHERE status = ? AND claimed_at IS NOT NULL "
-                "AND claimed_at < ?"
-                + (" AND COALESCE(attempts, 0) < ?" if max_attempts else ""),
-                (STATUS_PENDING, time.time(), STATUS_RUNNING, cutoff)
-                + ((max_attempts,) if max_attempts else ()),
-            )
+                self._conn.execute("COMMIT")
+            except BaseException:
+                if self._conn.in_transaction:
+                    self._conn.execute("ROLLBACK")
+                raise
             return cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
 
     def purge_terminal_jobs(self, older_than_seconds: float) -> int:
