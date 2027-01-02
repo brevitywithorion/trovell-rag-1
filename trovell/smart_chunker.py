@@ -1381,7 +1381,8 @@ def chunk_default(elements, doc_id: str, file_name: str) -> list:
     matches `chunk_elements` so it's a drop-in replacement. New code
     should prefer `chunk_with_mode`, which can reach the other presets.
     """
-    return _stamp_strategy(
+    chunks = _stamp_strategy(
         _chunk_structure_aware(elements, doc_id, file_name, DEFAULT_CHUNK_CONFIG),
         DEFAULT_CHUNK_CONFIG.strategy,
     )
+    return _assign_deterministic_ids(chunks, doc_id, DEFAULT_CHUNK_CONFIG.strategy)
