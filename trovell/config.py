@@ -188,7 +188,7 @@ DEFAULTS: Dict[str, str] = {
     # upload, and deflate reaches ~1000:1, so the two numbers measure
     # different things: a 10 KB upload can declare gigabytes of members and
     # take the process out of memory before any parser produces a message.
-    "MAX_DECOMPRESSED_BYTES": str(1024 * 1024 * 1024),
+    "MAX_DECOMPRESSED_BYTES": str(256 * 1024 * 1024),
     "ALLOWED_MIME_TYPES": "",
     "ALLOW_CHUNKED_UPLOADS": "0",
     "CORS_ALLOW_ORIGINS": "",

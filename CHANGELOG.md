@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed — lower default decompression limit
+
+MAX_DECOMPRESSED_BYTES now defaults to 256 MB instead of 1 GB. Set it
+explicitly to keep the previous limit (#91).
+
 ## [0.2.1] — 2026-12-26
 
 ### Fixed — the xlrd version pin, and the comment that explained it

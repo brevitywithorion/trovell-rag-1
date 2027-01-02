@@ -267,6 +267,7 @@ list, with comments, is in `.env.example`.
 | `VISION_ENABLED` | `0` | Caption images with a vision model |
 | `TROVELL_PDF_BACKEND` | `pdfplumber` | PDF library: `pdfplumber` or `pymupdf` |
 | `API_KEY` | — | Bearer token; empty = no auth (dev only) |
+| `MAX_DECOMPRESSED_BYTES` | `268435456` | Maximum total uncompressed size in bytes of a zip-container document (256 MB) |
 | `ALLOWED_MIME_TYPES` | — | Comma-separated allowlist; empty = any |
 
 Two defaults worth knowing: **reranking is off**, because it improves

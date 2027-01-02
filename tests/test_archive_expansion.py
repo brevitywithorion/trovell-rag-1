@@ -107,3 +107,46 @@ def test_all_zip_container_formats_are_covered():
         "application/vnd.oasis.opendocument.presentation",
     ):
         assert mime in universal_parser.ZIP_CONTAINER_MIME_TYPES
+
+
+def _archive_declaring(monkeypatch, size):
+    member = zipfile.ZipInfo("word/document.xml")
+    member.file_size = size
+    monkeypatch.setattr(zipfile.ZipFile, "infolist", lambda self: [member])
+    return _archive({"word/document.xml": b"x"})
+
+
+def test_default_limit_is_256_mb(monkeypatch):
+    from trovell.config import env_int
+
+    monkeypatch.delenv("MAX_DECOMPRESSED_BYTES", raising=False)
+    assert env_int("MAX_DECOMPRESSED_BYTES") == 256 * 1024 * 1024
+    parser = UniversalParser()
+    parser._check_archive_expansion(_archive_declaring(monkeypatch, 256 * 1024 * 1024), DOCX)
+    with pytest.raises(ValueError, match="MAX_DECOMPRESSED_BYTES=268435456"):
+        parser._check_archive_expansion(
+            _archive_declaring(monkeypatch, 256 * 1024 * 1024 + 1), DOCX
+        )
+
+
+@pytest.mark.parametrize("explicit", [1024 * 1024 * 1024, 10])
+def test_explicit_decompression_limit_overrides_default(monkeypatch, explicit):
+    from trovell.config import env_int
+
+    monkeypatch.setenv("MAX_DECOMPRESSED_BYTES", str(explicit))
+    assert env_int("MAX_DECOMPRESSED_BYTES") == explicit
+    payload = _archive_declaring(monkeypatch, 300 * 1024 * 1024)
+    parser = UniversalParser()
+    if explicit > 300 * 1024 * 1024:
+        parser._check_archive_expansion(payload, DOCX)
+    else:
+        with pytest.raises(ValueError, match="MAX_DECOMPRESSED_BYTES=" + str(explicit) + "[.]"):
+            parser._check_archive_expansion(payload, DOCX)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_empty_decompression_limit_uses_default(monkeypatch, value):
+    from trovell.config import env_int
+
+    monkeypatch.setenv("MAX_DECOMPRESSED_BYTES", value)
+    assert env_int("MAX_DECOMPRESSED_BYTES") == 256 * 1024 * 1024
