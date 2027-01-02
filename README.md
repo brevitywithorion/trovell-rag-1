@@ -252,8 +252,8 @@ list, with comments, is in `.env.example`.
 | `EMBED_BASE_URL` | `http://localhost:11434/v1` | Any OpenAI-compatible `/v1` endpoint |
 | `EMBED_API_KEY` | — | Key for that endpoint; blank for local servers |
 | `EMBED_PROVIDER` | `http` | `http`, or `fastembed` for the in-process embedder |
-| `EMBED_MODEL` | `bge-large` | Model name, as that endpoint knows it |
-| `EMBED_DIM` | `1024` | Must match the model's dimension |
+| `EMBED_MODEL` | `bge-large` | Model name, as that endpoint knows it. With `fastembed`, defaults to `BAAI/bge-small-en-v1.5` |
+| `EMBED_DIM` | `1024` | Must match the model's dimension. With `fastembed`, defaults to 384 for the default model |
 | `DEFAULT_TOP_K` | `8` | Results returned by `/search` |
 | `HYBRID_ENABLED` | `1` | Fuse the sparse (BM25) ranking with the dense one |
 | `BM25_INDEX_TTL_SECONDS` | `60` | How long the cached lexical index may be stale |

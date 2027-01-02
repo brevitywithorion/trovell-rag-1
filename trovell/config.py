@@ -443,7 +443,8 @@ def env_int(name: str, default: Optional[int] = None) -> int:
     used to fall back silently, so `EMBED_DIM=1024x` looked like a
     configured 1024 until the store refused the vectors.
     """
-    raw = env_str(name)
+    # Like env_str(), an explicit default takes precedence over DEFAULTS.
+    raw = env_str(name, str(default)) if default is not None else env_str(name)
     if raw:
         try:
             return int(raw)

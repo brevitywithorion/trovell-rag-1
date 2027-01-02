@@ -84,7 +84,9 @@ def build_embedder(
       extra. No server, no key, no network.
 
     `EMBED_MODEL` defaults to `bge-large`. `EMBED_DIM` defaults to
-    1024. The dimension is a separate env var (not derived from the
+    1024. For fastembed, the defaults are `BAAI/bge-small-en-v1.5`
+    and 384 dimensions (or the known dimension of an explicitly
+    selected local model). The dimension is a separate env var (not derived from the
     model name) so an operator with a non-default model can pin the
     dimension explicitly — relying on a model-name → dim lookup would
     silently produce wrong-dim vectors when the local model name does
@@ -98,10 +100,12 @@ def build_embedder(
 
     provider = (env_str("EMBED_PROVIDER") or "http").strip().lower()
     if provider in ("fastembed", "local", "in-process", "inprocess"):
-        from trovell.local_embedder import DEFAULT_LOCAL_MODEL, FastEmbedEmbedder
+        from trovell.local_embedder import DEFAULT_LOCAL_MODEL, SUGGESTED_MODELS, FastEmbedEmbedder
 
-        model = env_str("EMBED_MODEL") or DEFAULT_LOCAL_MODEL
-        return FastEmbedEmbedder(model=model, dim=env_int("EMBED_DIM"))
+        # The second argument overrides the global HTTP default.
+        model = env_str("EMBED_MODEL", DEFAULT_LOCAL_MODEL)
+        default_dim = SUGGESTED_MODELS.get(model, SUGGESTED_MODELS[DEFAULT_LOCAL_MODEL])
+        return FastEmbedEmbedder(model=model, dim=env_int("EMBED_DIM", default_dim))
 
     raw_url = base_url if base_url is not None else default_base_url()
     if not raw_url.strip():
